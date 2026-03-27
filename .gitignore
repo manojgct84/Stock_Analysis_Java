@@ -55,9 +55,35 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Streamlit
-.streamlit/secrets.toml
-
 # Temp
 tmp/
 *.tmp
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Java backend build output
+backend/build/
+backend/.gradle/
+backend/bin/
+
+# ML service virtual environments
+ml-service/venv/
+ml-service/venv_ml/
+ml-service/__pycache__/
+
+# Local generated data
+custom_model_data.csv
+data/Historic_Analyzed/index_live_cache/
+
+# ML model binary files (too large for GitHub, use Git LFS or external storage)
+*.gguf
+*.safetensors
+*.ckpt
+*.pkl
+*.bin
+*.pt
+*.pth
+ml-service/models/

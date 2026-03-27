@@ -30,6 +30,7 @@ class ModelStatus(Enum):
 class ModelType(Enum):
     """Types of models available in each layer."""
     # Layer 1: Forecasters
+    CHRONOS_BOLT_TINY = "chronos-bolt-tiny"
     CHRONOS_T5_TINY = "chronos-t5-tiny"
     CHRONOS_T5_SMALL = "chronos-t5-small"
     CHRONOS_T5_BASE = "chronos-t5-base"
@@ -39,6 +40,7 @@ class ModelType(Enum):
     LIGHTGBM = "lightgbm"
     CATBOOST = "catboost"
     XGBOOST = "xgboost"
+    CUSTOM = "custom"
     
     # Layer 3: Explainers
     QWEN_3B = "qwen2.5-3b"
@@ -66,9 +68,9 @@ class ModelConfig:
         if not self.model_path.exists():
             return False
         # Check for common model file patterns
-        patterns = ['*.bin', '*.safetensors', '*.gguf', '*.pt', '*.pth', 'config.json']
+        patterns = ['*.bin', '*.safetensors', '*.gguf', '*.pt', '*.pth', 'config.json', 'model.txt']
         for pattern in patterns:
-            if list(self.model_path.glob(pattern)):
+            if list(self.model_path.rglob(pattern)):
                 return True
         return False
 
@@ -202,11 +204,17 @@ class MLLayerBase(ABC):
     
     def _detect_best_device(self) -> str:
         """Auto-detect the best available device."""
+        import platform
         import torch
         
         if torch.cuda.is_available():
             return "cuda"
-        elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+        if hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            return "mps"
+        # Some Apple Silicon environments report MPS unavailable via torch even though
+        # Metal execution works for llama.cpp. Prefer MPS on arm64 macOS and allow
+        # model-specific loaders to fall back to CPU if needed.
+        if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
             return "mps"
         return "cpu"
 
@@ -216,6 +224,14 @@ class ModelRegistry:
     
     MODELS = {
         # Layer 1: Time-series Forecasters
+        ModelType.CHRONOS_BOLT_TINY: {
+            "name": "Chronos-Bolt-Tiny",
+            "hf_repo": "amazon/chronos-bolt-tiny",
+            "size_gb": 0.1,
+            "min_memory_gb": 1.0,
+            "description": "Ultra-fast Chronos model, optimized for speed",
+            "layer": "forecaster",
+        },
         ModelType.CHRONOS_T5_TINY: {
             "name": "Chronos-T5-Tiny",
             "hf_repo": "amazon/chronos-t5-tiny",
@@ -272,6 +288,14 @@ class ModelRegistry:
             "size_gb": 0.05,
             "min_memory_gb": 0.5,
             "description": "Battle-tested gradient boosting",
+            "layer": "classifier",
+        },
+        ModelType.CUSTOM: {
+            "name": "Custom Model",
+            "hf_repo": None,  # Trained locally
+            "size_gb": 0.1,
+            "min_memory_gb": 0.5,
+            "description": "User-trained custom classifier",
             "layer": "classifier",
         },
         

@@ -1,0 +1,54 @@
+{
+  "created_at": "2026-03-07T05:09:49.515202+00:00",
+  "keywords": {
+    "contract_exception": [
+      "contract exception",
+      "clause deviation",
+      "legal review"
+    ],
+    "delivery_risk": [
+      "delivery delay",
+      "shipment delayed",
+      "logistics issue"
+    ],
+    "invoice_mismatch": [
+      "invoice mismatch",
+      "invoice error",
+      "invoice blocked"
+    ],
+    "payment_delay": [
+      "payment delay",
+      "overdue payment",
+      "unpaid"
+    ],
+    "po_issue": [
+      "purchase order",
+      "po",
+      "approval blocked",
+      "compliance hold"
+    ],
+    "rfq": [
+      "rfq",
+      "quote",
+      "quotation",
+      "request for quote"
+    ],
+    "vendor_escalation": [
+      "escalation",
+      "urgent response",
+      "management attention"
+    ]
+  },
+  "labels": [
+    "rfq",
+    "po_issue",
+    "invoice_mismatch",
+    "payment_delay",
+    "contract_exception",
+    "vendor_escalation",
+    "delivery_risk",
+    "general"
+  ],
+  "model_type": "keyword_linear_classifier",
+  "model_version": "procurement_classifier_lightweight_v1"
+}

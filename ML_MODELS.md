@@ -14,7 +14,7 @@ This interactive script will:
 3. Download everything automatically
 4. Update your configuration
 
-**That's it!** After running the script, just `streamlit run app.py`.
+**That's it!** After running the script, start backend, ML service, and frontend.
 
 ---
 
@@ -415,7 +415,7 @@ wget -q https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.
 
 echo "=== Download Complete ==="
 echo "Models downloaded to ./models/"
-echo "Run 'streamlit run app.py' to start the application"
+echo "Start backend + ML service + frontend to run the application"
 ```
 
 Make it executable and run:

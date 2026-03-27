@@ -38,7 +38,6 @@ def check_dependencies():
     print()
     
     required = {
-        'streamlit': 'streamlit',
         'yfinance': 'yfinance',
         'pandas': 'pandas',
         'numpy': 'numpy',
@@ -207,7 +206,9 @@ def verify_setup():
         ('Data directories', (PROJECT_ROOT / 'data' / 'db').exists()),
         ('Cache directories', (PROJECT_ROOT / 'data' / 'cache').exists()),
         ('Config file', (PROJECT_ROOT / 'config' / 'settings.yaml').exists()),
-        ('Main app', (PROJECT_ROOT / 'app.py').exists()),
+        ('Frontend app', (PROJECT_ROOT / 'frontend' / 'package.json').exists()),
+        ('Backend app', (PROJECT_ROOT / 'backend' / 'build.gradle').exists()),
+        ('ML service', (PROJECT_ROOT / 'ml-service' / 'ml_service.py').exists()),
         ('Stock list', (PROJECT_ROOT / 'data' / 'stock_lists' / 'all_stocks.json').exists()),
     ]
     
@@ -288,10 +289,12 @@ def main():
     if success:
         print("SETUP COMPLETE!")
         print("=" * 50)
-        print("\nTo start the application:")
-        print("  streamlit run app.py")
-        print("\nOpen in browser:")
-        print("  http://localhost:8501")
+        print("\nTo start the application services:")
+        print("  1) cd backend && ./gradlew bootRun")
+        print("  2) cd ml-service && python ml_service.py")
+        print("  3) cd frontend && npm run dev")
+        print("\nOpen in browser (frontend):")
+        print("  http://localhost:5173")
         print("\nTo download more stocks later:")
         print("  python setup.py --full")
     else:

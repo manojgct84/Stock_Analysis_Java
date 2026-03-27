@@ -53,7 +53,12 @@ class ModelManager:
     """
     
     def __init__(self, models_dir: str = "models"):
-        self.models_dir = Path(models_dir)
+        models_dir_path = Path(models_dir)
+        if not models_dir_path.is_absolute():
+            project_root = Path(__file__).parent.parent.parent
+            self.models_dir = project_root / models_dir_path
+        else:
+            self.models_dir = models_dir_path
         self.models_dir.mkdir(parents=True, exist_ok=True)
         
         # Create subdirectories for each layer
@@ -182,7 +187,7 @@ class ModelManager:
                 return f"""# Download {info.get('name')} (GGUF format for efficiency)
 mkdir -p {model_path}
 # Option 1: Using huggingface-cli
-huggingface-cli download {gguf_repo} --local-dir {model_path} --include "*.gguf"
+huggingface-cli download {gguf_repo} --local-dir {model_path} --include "*q4_k_m*.gguf" --include "*q8_0*.gguf"
 
 # Option 2: Direct download (pick one GGUF file based on your RAM)
 # For 8GB RAM: wget https://huggingface.co/{gguf_repo}/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf -O {model_path}/model.gguf
@@ -190,7 +195,7 @@ huggingface-cli download {gguf_repo} --local-dir {model_path} --include "*.gguf"
             else:
                 return f"""# Download {info.get('name')}
 mkdir -p {model_path}
-huggingface-cli download {gguf_repo} --local-dir {model_path} --include "*.gguf" """
+huggingface-cli download {gguf_repo} --local-dir {model_path} --include "*q4_k_m*.gguf" --include "*q8_0*.gguf" """
         
         if layer == "forecaster":
             hf_repo = info.get("hf_repo")

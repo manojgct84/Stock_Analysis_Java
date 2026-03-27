@@ -3,7 +3,7 @@ x-stocron-base: &stocron-base
     context: .
     dockerfile: Dockerfile
   ports:
-    - "8501:8501"
+    - "8000:8000"
   volumes:
     # IMPORTANT: Mount data directory for offline operation
     - ./data:/app/data
@@ -12,16 +12,13 @@ x-stocron-base: &stocron-base
     # Persist downloaded ML models
     - ./models:/app/models
   environment:
-    - STREAMLIT_SERVER_PORT=8501
-    - STREAMLIT_SERVER_ADDRESS=0.0.0.0
-    - STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
     # Optional: Set device manually if auto-detection fails
     # - DEVICE=cuda  # Uncomment to force CUDA
   restart: unless-stopped
   # Note: Network not needed if using pre-downloaded data
   # network_mode: "none"  # Uncomment for true offline mode
   healthcheck:
-    test: [ "CMD", "curl", "-f", "http://localhost:8501/_stcore/health" ]
+    test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
     interval: 30s
     timeout: 10s
     retries: 3

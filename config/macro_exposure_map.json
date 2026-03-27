@@ -1,0 +1,105 @@
+{
+  "version": "2026-03-01",
+  "defaults": {
+    "macro_relevance": 0.15,
+    "oil_input": 0.0,
+    "oil_output": 0.0,
+    "supply_chain": 0.0,
+    "geopolitics": 0.1
+  },
+  "rules": [
+    {
+      "label": "Paints & Coatings",
+      "industry_contains": ["paint", "coating"],
+      "oil_input": 0.85,
+      "supply_chain": 0.5,
+      "geopolitics": 0.4
+    },
+    {
+      "label": "Tyres",
+      "industry_contains": ["tyre", "tire"],
+      "oil_input": 0.8,
+      "supply_chain": 0.5,
+      "geopolitics": 0.4
+    },
+    {
+      "label": "Specialty Chemicals",
+      "industry_contains": ["chemical", "petrochemical", "polymer", "plastic", "adhesive", "rubber"],
+      "sector_contains": ["materials", "chemicals"],
+      "oil_input": 0.7,
+      "supply_chain": 0.5,
+      "geopolitics": 0.4
+    },
+    {
+      "label": "Airlines",
+      "industry_contains": ["airline", "aviation"],
+      "sector_contains": ["industrials"],
+      "oil_input": 0.9,
+      "supply_chain": 0.7,
+      "geopolitics": 0.7
+    },
+    {
+      "label": "Logistics & Shipping",
+      "industry_contains": ["logistics", "shipping", "freight", "port", "container"],
+      "sector_contains": ["industrials"],
+      "oil_input": 0.6,
+      "supply_chain": 0.85,
+      "geopolitics": 0.7
+    },
+    {
+      "label": "Automobiles",
+      "industry_contains": ["auto", "automobile", "vehicle"],
+      "sector_contains": ["consumer", "industrials"],
+      "oil_input": 0.45,
+      "supply_chain": 0.7,
+      "geopolitics": 0.4
+    },
+    {
+      "label": "Fertilizers",
+      "industry_contains": ["fertilizer", "agri", "agro"],
+      "sector_contains": ["materials"],
+      "oil_input": 0.6,
+      "supply_chain": 0.5,
+      "geopolitics": 0.6
+    },
+    {
+      "label": "Oil & Gas",
+      "industry_contains": ["oil", "gas", "petroleum", "refinery", "exploration", "upstream", "energy", "lng", "lpg"],
+      "sector_contains": ["energy"],
+      "oil_output": 0.85,
+      "geopolitics": 0.8,
+      "supply_chain": 0.4
+    },
+    {
+      "label": "Metals & Mining",
+      "industry_contains": ["metal", "mining", "steel", "aluminium", "copper", "zinc"],
+      "sector_contains": ["materials"],
+      "oil_input": 0.35,
+      "supply_chain": 0.5,
+      "geopolitics": 0.5
+    },
+    {
+      "label": "Cement",
+      "industry_contains": ["cement"],
+      "sector_contains": ["materials"],
+      "oil_input": 0.5,
+      "supply_chain": 0.4,
+      "geopolitics": 0.3
+    },
+    {
+      "label": "Power & Utilities",
+      "industry_contains": ["power", "utility", "electric"],
+      "sector_contains": ["utilities"],
+      "oil_input": 0.3,
+      "geopolitics": 0.4
+    },
+    {
+      "label": "Textiles & Apparel",
+      "industry_contains": ["textile", "apparel", "garment"],
+      "sector_contains": ["consumer"],
+      "oil_input": 0.35,
+      "supply_chain": 0.5,
+      "geopolitics": 0.3
+    }
+  ]
+}

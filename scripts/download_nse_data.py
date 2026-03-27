@@ -26,8 +26,8 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.StreamHandler(),
-        logging.FileHandler('download_nse.log')
+        logging.StreamHandler()
+        # logging.FileHandler('download_nse.log')
     ]
 )
 logger = logging.getLogger(__name__)

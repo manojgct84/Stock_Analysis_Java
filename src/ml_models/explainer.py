@@ -192,6 +192,7 @@ class QwenExplainer(AnalysisExplainer):
     def __init__(self, config: ModelConfig):
         super().__init__(config)
         self._llm = None
+        self.last_error: Optional[str] = None
     
     def load_model(self) -> bool:
         """Load Qwen model using llama-cpp-python."""
@@ -200,24 +201,26 @@ class QwenExplainer(AnalysisExplainer):
         
         try:
             self._status = ModelStatus.LOADING
+            self.last_error = None
             
             # Import llama-cpp-python
             try:
                 from llama_cpp import Llama
             except ImportError:
-                self._logger.error(
-                    "llama-cpp-python not installed. "
-                    "Run: pip install llama-cpp-python"
-                )
+                msg = "llama-cpp-python not installed. Run: pip install llama-cpp-python"
+                self.last_error = msg
+                self._logger.error(msg)
                 self._status = ModelStatus.ERROR
                 return False
             
             # Find GGUF file
             model_path = self.config.model_path
-            gguf_files = list(model_path.glob("*.gguf"))
+            gguf_files = list(model_path.rglob("*.gguf"))
             
             if not gguf_files:
-                self._logger.error(f"No GGUF files found in {model_path}")
+                msg = f"No GGUF files found in {model_path}"
+                self.last_error = msg
+                self._logger.error(msg)
                 self._status = ModelStatus.ERROR
                 return False
             
@@ -237,26 +240,49 @@ class QwenExplainer(AnalysisExplainer):
             self._logger.info(f"Loading model from {gguf_file}")
             
             # Determine GPU layers
+            device = self.config.device
+            if device == "auto":
+                device = self._detect_best_device()
+            self.config.device = device
+
             n_gpu_layers = 0
-            if self.config.device == "cuda":
+            if device == "cuda":
                 n_gpu_layers = -1  # All layers on GPU
-            elif self.config.device == "mps":
+            elif device == "mps":
                 n_gpu_layers = -1  # All layers on Metal
+            else:
+                device = "cpu"
+                self.config.device = "cpu"
             
-            # Load model
-            self._llm = Llama(
-                model_path=str(gguf_file),
-                n_ctx=self.config.context_length,
-                n_gpu_layers=n_gpu_layers,
-                verbose=False,
-            )
+            # Load model. If accelerator path fails, retry on CPU.
+            try:
+                self._llm = Llama(
+                    model_path=str(gguf_file),
+                    n_ctx=self.config.context_length,
+                    n_gpu_layers=n_gpu_layers,
+                    verbose=False,
+                )
+            except Exception:
+                if device in {"cuda", "mps"}:
+                    self._logger.warning(f"Qwen load failed on {device}; retrying on CPU")
+                    self.config.device = "cpu"
+                    self._llm = Llama(
+                        model_path=str(gguf_file),
+                        n_ctx=self.config.context_length,
+                        n_gpu_layers=0,
+                        verbose=False,
+                    )
+                else:
+                    raise
             
             self._model = self._llm
             self._status = ModelStatus.READY
+            self.last_error = None
             self._logger.info(f"Qwen model loaded successfully on {self.config.device}")
             return True
             
         except Exception as e:
+            self.last_error = str(e)
             self._logger.error(f"Failed to load Qwen model: {e}")
             self._status = ModelStatus.ERROR
             return False

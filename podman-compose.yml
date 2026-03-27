@@ -1,0 +1,32 @@
+x-stocron-base: &stocron-base
+  build:
+    context: .
+    dockerfile: Dockerfile
+  ports:
+    - "8000:8000"
+  volumes:
+    # IMPORTANT: Mount data directory for offline operation
+    - ./data:/app/data:Z
+    # Mount config for easy editing (writable for ML setup)
+    - ./config:/app/config:Z
+    # Persist downloaded ML models
+    - ./models:/app/models:Z
+    # Mount source for live-reloading during development
+    - ./ml-service:/app/ml-service:Z
+    - ./src:/app/src:Z
+  restart: unless-stopped
+  userns_mode: keep-id
+  healthcheck:
+    test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 10s
+
+services:
+  stocron:
+    <<: *stocron-base
+    container_name: stocron-by-rtr
+    # GPU support in Podman often requires specific hooks or flags passed to podman run
+    # For simplicity in compose, we omit complex GPU sections unless clearly needed
+    # but keep the structure similar to docker-compose

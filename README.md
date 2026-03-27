@@ -2,7 +2,7 @@
 > **30+ Years of History. Zero Noise. Pure Alpha.**
 
 [![Docker](https://img.shields.io/badge/Docker-Enabled-blue?logo=docker&logoColor=white&style=for-the-badge)](https://www.docker.com/)
-[![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red?style=for-the-badge&logo=streamlit)](https://streamlit.io/)
+[![Frontend](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Model](https://img.shields.io/badge/AI-Chronos--T5%20%2B%20LightGBM-orange?style=for-the-badge)](https://huggingface.co/amazon/chronos-t5-base)
 [![YouTube](https://img.shields.io/badge/YouTube-RTR%20Unfiltered-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@RTR-Unfiltered)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -70,7 +70,7 @@ The system is containerized for stability and reproducibility.
               │ (Browser)
               ▼
     ┌────────────────────┐
-    │    STREAMLIT UI    │
+    │  REACT UI (VITE)   │
     └─────────┬──────────┘
               │ (Request)
               ▼
@@ -130,7 +130,7 @@ docker exec -it stocron-by-rtr python 3-download_models.py
 # 7) Train classifier (required for ML signals)
 docker exec -it stocron-by-rtr python 4-train_classifier.py
 
-Open👉 http://localhost:8501
+Open frontend 👉 http://localhost:5173
 
 Note: The container mounts `./models` and `./config` so downloaded models and
 auto-updated settings persist on the host.

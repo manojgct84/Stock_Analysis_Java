@@ -186,14 +186,20 @@ class MLEnsemble:
             "forecaster": {
                 "model": self.config.forecaster_model.value if self.config.forecaster_model else None,
                 "ready": self._forecaster.is_ready if self._forecaster else False,
+                "error": getattr(self._forecaster, "last_error", None) if self._forecaster else None,
+                "device": getattr(getattr(self._forecaster, "config", None), "device", None) if self._forecaster else None,
             },
             "classifier": {
                 "model": self.config.classifier_model.value if self.config.classifier_model else None,
                 "ready": self._classifier.is_ready if self._classifier else False,
+                "error": getattr(self._classifier, "last_error", None) if self._classifier else None,
+                "device": getattr(getattr(self._classifier, "config", None), "device", None) if self._classifier else None,
             },
             "explainer": {
                 "model": self.config.explainer_model.value if self.config.explainer_model else None,
                 "ready": self._explainer.is_ready if self._explainer else False,
+                "error": getattr(self._explainer, "last_error", None) if self._explainer else None,
+                "device": getattr(getattr(self._explainer, "config", None), "device", None) if self._explainer else None,
             },
             "device": self.config.device,
         }
@@ -222,69 +228,128 @@ class MLEnsemble:
         
         # Initialize forecaster
         if self.config.forecaster_model:
-            try:
-                model_path = self.model_manager.get_model_path(self.config.forecaster_model)
-                self._forecaster = create_forecaster(
-                    self.config.forecaster_model,
-                    model_path,
-                    self.config.device
-                )
-                
-                if load_models:
-                    if self._forecaster.load_model():
-                        messages.append(f"Forecaster loaded: {self.config.forecaster_model.value}")
-                    else:
-                        messages.append(f"Warning: Could not load forecaster model")
-            except Exception as e:
-                messages.append(f"Error initializing forecaster: {e}")
-                self._logger.error(f"Forecaster init failed: {e}")
+            # Skip if already ready
+            if self._forecaster and self._forecaster.is_ready:
+                 messages.append(f"Forecaster already ready: {self.config.forecaster_model.value}")
+            else:
+                try:
+                    model_path = self.model_manager.get_model_path(self.config.forecaster_model)
+                    self._forecaster = create_forecaster(
+                        self.config.forecaster_model,
+                        model_path,
+                        self.config.device
+                    )
+                    
+                    if load_models:
+                        if self._forecaster.load_model():
+                            messages.append(f"Forecaster loaded: {self.config.forecaster_model.value}")
+                        else:
+                            success = False
+                            forecaster_error = getattr(self._forecaster, "last_error", None)
+                            if forecaster_error:
+                                messages.append(f"Warning: Could not load forecaster model: {forecaster_error}")
+                            else:
+                                messages.append("Warning: Could not load forecaster model")
+                except Exception as e:
+                    success = False
+                    messages.append(f"Error initializing forecaster: {e}")
+                    self._logger.error(f"Forecaster init failed: {e}")
         
         # Initialize classifier
         if self.config.classifier_model:
-            try:
-                model_path = self.model_manager.get_model_path(self.config.classifier_model)
-                self._classifier = create_classifier(
-                    self.config.classifier_model,
-                    model_path
-                )
-                
-                if load_models:
-                    if self._classifier.load_model():
-                        messages.append(f"Classifier loaded: {self.config.classifier_model.value}")
-                    else:
-                        messages.append(f"Note: Classifier needs training - no pre-trained model found")
-            except Exception as e:
-                messages.append(f"Error initializing classifier: {e}")
-                self._logger.error(f"Classifier init failed: {e}")
+            # Skip if already ready
+            if self._classifier and self._classifier.is_ready:
+                 messages.append(f"Classifier already ready: {self.config.classifier_model.value}")
+            else:
+                try:
+                    model_path = self.model_manager.get_model_path(self.config.classifier_model)
+                    self._classifier = create_classifier(
+                        self.config.classifier_model,
+                        model_path
+                    )
+                    
+                    if load_models:
+                        if self._classifier.load_model():
+                            messages.append(f"Classifier loaded: {self.config.classifier_model.value}")
+                        else:
+                            success = False
+                            classifier_error = getattr(self._classifier, "last_error", None)
+                            if classifier_error:
+                                messages.append(f"Warning: Could not load classifier model: {classifier_error}")
+                            else:
+                                messages.append("Note: Classifier needs training - no pre-trained model found")
+                except Exception as e:
+                    success = False
+                    messages.append(f"Error initializing classifier ({self.config.classifier_model.value}): {e}")
+                    self._logger.error(f"Classifier init failed: {e}")
+                    
+                    # Fallback attempt
+                    try:
+                        fallback_model = None
+                        if self.config.classifier_model == ModelType.LIGHTGBM:
+                            fallback_model = ModelType.CATBOOST
+                        elif self.config.classifier_model == ModelType.CATBOOST:
+                            fallback_model = ModelType.LIGHTGBM
+                            
+                        if fallback_model:
+                            messages.append(f"Attempting fallback to {fallback_model.value}...")
+                            model_path = self.model_manager.get_model_path(fallback_model)
+                            self._classifier = create_classifier(fallback_model, model_path)
+                            self.config.classifier_model = fallback_model # Update config
+                            
+                            if load_models:
+                                if self._classifier.load_model():
+                                    messages.append(f"Fallback Classifier loaded: {fallback_model.value}")
+                                else:
+                                    success = False
+                                    messages.append(f"Note: Fallback Classifier needs training")
+                    except Exception as fallback_e:
+                        success = False
+                        messages.append(f"Fallback failed: {fallback_e}")
         
         # Initialize explainer
         if self.config.explainer_model:
-            try:
-                model_path = self.model_manager.get_model_path(self.config.explainer_model)
-                self._explainer = create_explainer(
-                    self.config.explainer_model,
-                    model_path,
-                    self.config.device
-                )
-                
-                if load_models:
-                    if self._explainer.load_model():
-                        messages.append(f"Explainer loaded: {self.config.explainer_model.value}")
-                    else:
-                        messages.append(f"Warning: Could not load explainer model")
-            except Exception as e:
-                messages.append(f"Error initializing explainer: {e}")
-                self._logger.error(f"Explainer init failed: {e}")
+            # Skip if already ready
+            if self._explainer and self._explainer.is_ready:
+                messages.append(f"Explainer already ready: {self.config.explainer_model.value}")
+            else:
+                try:
+                    model_path = self.model_manager.get_model_path(self.config.explainer_model)
+                    self._explainer = create_explainer(
+                        self.config.explainer_model,
+                        model_path,
+                        self.config.device
+                    )
+                    
+                    if load_models:
+                        if self._explainer.load_model():
+                            messages.append(f"Explainer loaded: {self.config.explainer_model.value}")
+                        else:
+                            success = False
+                            explainer_error = getattr(self._explainer, "last_error", None)
+                            if explainer_error:
+                                messages.append(f"Warning: Could not load explainer model: {explainer_error}")
+                            else:
+                                messages.append("Warning: Could not load explainer model")
+                except Exception as e:
+                    success = False
+                    messages.append(f"Error initializing explainer: {e}")
+                    self._logger.error(f"Explainer init failed: {e}")
         
         # Setup rule-based fallback explainer if no LLM
-        if not self._explainer and self.config.use_rule_based_fallback:
-            self._explainer = RuleBasedExplainer(ModelConfig(
-                model_type=ModelType.QWEN_3B,  # Placeholder
-                model_path=Path(""),
-                device="cpu"
-            ))
-            self._explainer.load_model()
-            messages.append("Using rule-based explainer (no LLM model)")
+        # Setup rule-based fallback explainer if no LLM
+        if self.config.use_rule_based_fallback:
+             if self._explainer and getattr(self._explainer, "is_rule_based", False):
+                  messages.append("Using rule-based explainer (already initialized)")
+             elif not self._explainer:
+                self._explainer = RuleBasedExplainer(ModelConfig(
+                    model_type=ModelType.QWEN_3B,  # Placeholder
+                    model_path=Path(""),
+                    device="cpu"
+                ))
+                self._explainer.load_model()
+                self._explainer.is_rule_based = True # Assuming I can modify this or use type checking
+                messages.append("Using rule-based explainer (no LLM model)")
         
         self._initialized = True
         return success, messages
@@ -883,6 +948,7 @@ def create_ensemble_from_config(config_dict: Dict[str, Any]) -> MLEnsemble:
     """
     # Map string names to ModelType
     forecaster_map = {
+        "chronos-bolt-tiny": ModelType.CHRONOS_BOLT_TINY,
         "chronos-t5-tiny": ModelType.CHRONOS_T5_TINY,
         "chronos-t5-small": ModelType.CHRONOS_T5_SMALL,
         "chronos-t5-base": ModelType.CHRONOS_T5_BASE,

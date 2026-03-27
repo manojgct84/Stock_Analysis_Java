@@ -167,6 +167,17 @@ class SignalClassifier(MLLayerBase):
         
         return X.reshape(1, -1)
 
+    def _resolve_device(self) -> str:
+        """Resolve a usable device for GPU-capable backends."""
+        device = self.config.device
+        if device == "auto":
+            device = self._detect_best_device()
+        # LightGBM/CatBoost GPU support is CUDA-only; fall back for MPS.
+        if device == "mps":
+            device = "cpu"
+        self.config.device = device
+        return device
+
 
 class LightGBMClassifier(SignalClassifier):
     """
@@ -193,6 +204,7 @@ class LightGBMClassifier(SignalClassifier):
         
         try:
             self._status = ModelStatus.LOADING
+            self.last_error = None
             
             with open(model_path, 'rb') as f:
                 loaded = pickle.load(f)
@@ -212,11 +224,13 @@ class LightGBMClassifier(SignalClassifier):
                         self._feature_names = metadata.get("feature_names", [])
             
             self._status = ModelStatus.READY
+            self._resolve_device()
             self._logger.info("Classifier model loaded successfully")
             return True
             
         except Exception as e:
             self._logger.error(f"Failed to load model: {e}")
+            self.last_error = str(e)
             self._status = ModelStatus.ERROR
             return False
     
@@ -246,6 +260,9 @@ class LightGBMClassifier(SignalClassifier):
             )
         
         try:
+            device = self._resolve_device()
+            use_gpu = device == "cuda"
+
             # Store feature names
             self._feature_names = list(X.columns)
             
@@ -300,6 +317,9 @@ class LightGBMClassifier(SignalClassifier):
                 "verbosity": -1,
                 "seed": self.training_config.random_state,
             }
+            if use_gpu:
+                params["device"] = "gpu"
+                params["gpu_use_dp"] = False
             
             # Train
             callbacks = [
@@ -332,6 +352,7 @@ class LightGBMClassifier(SignalClassifier):
             self.save_model()
             
             self._status = ModelStatus.READY
+            self.config.device = "cuda" if use_gpu else "cpu"
             
             training_time = time.time() - start_time
             
@@ -351,6 +372,7 @@ class LightGBMClassifier(SignalClassifier):
             
         except Exception as e:
             self._logger.error(f"Training failed: {e}")
+            self.last_error = str(e)
             return TrainingResult(
                 success=False,
                 model_path=self.config.model_path,
@@ -373,6 +395,7 @@ class LightGBMClassifier(SignalClassifier):
                 )
         
         try:
+            device = self._resolve_device()
             # Prepare features
             X = self._prepare_features(features)
             
@@ -423,7 +446,7 @@ class LightGBMClassifier(SignalClassifier):
                 layer_name=self.layer_name,
                 model_used=self.config.model_type.value,
                 inference_time_ms=inference_time,
-                device_used="cpu",
+                device_used=device,
                 signal=predicted_signal,
                 signal_probabilities=signal_probs,
                 confidence=float(confidence),
@@ -437,7 +460,7 @@ class LightGBMClassifier(SignalClassifier):
                 layer_name=self.layer_name,
                 model_used=self.config.model_type.value,
                 inference_time_ms=(time.time() - start_time) * 1000,
-                device_used="cpu",
+                device_used=self.config.device,
                 error=str(e)
             )
 
@@ -467,6 +490,7 @@ class CatBoostClassifier(SignalClassifier):
         
         try:
             self._status = ModelStatus.LOADING
+            self.last_error = None
             
             with open(model_path, 'rb') as f:
                 loaded = pickle.load(f)
@@ -486,11 +510,13 @@ class CatBoostClassifier(SignalClassifier):
                         self._feature_names = metadata.get("feature_names", [])
             
             self._status = ModelStatus.READY
+            self._resolve_device()
             self._logger.info("CatBoost model loaded successfully")
             return True
             
         except Exception as e:
             self._logger.error(f"Failed to load model: {e}")
+            self.last_error = str(e)
             self._status = ModelStatus.ERROR
             return False
     
@@ -520,6 +546,9 @@ class CatBoostClassifier(SignalClassifier):
             )
         
         try:
+            device = self._resolve_device()
+            use_gpu = device == "cuda"
+
             # Store feature names
             self._feature_names = list(X.columns)
             
@@ -553,7 +582,7 @@ class CatBoostClassifier(SignalClassifier):
                 random_seed=self.training_config.random_state,
                 verbose=100,
                 early_stopping_rounds=self.training_config.early_stopping_rounds,
-                task_type='CPU',  # Use 'GPU' if available
+                task_type='GPU' if use_gpu else 'CPU',
             )
             
             # Train
@@ -579,6 +608,7 @@ class CatBoostClassifier(SignalClassifier):
             self.save_model()
             
             self._status = ModelStatus.READY
+            self.config.device = "cuda" if use_gpu else "cpu"
             
             training_time = time.time() - start_time
             
@@ -598,6 +628,7 @@ class CatBoostClassifier(SignalClassifier):
             
         except Exception as e:
             self._logger.error(f"Training failed: {e}")
+            self.last_error = str(e)
             return TrainingResult(
                 success=False,
                 model_path=self.config.model_path,
@@ -620,8 +651,15 @@ class CatBoostClassifier(SignalClassifier):
                 )
         
         try:
+            device = self._resolve_device()
             # Prepare features
             X = self._prepare_features(features)
+
+            if device == "cuda":
+                try:
+                    self._model.set_params(task_type="GPU")
+                except Exception:
+                    pass
             
             # Predict probabilities
             probabilities = self._model.predict_proba(X)[0]
@@ -655,7 +693,7 @@ class CatBoostClassifier(SignalClassifier):
                 layer_name=self.layer_name,
                 model_used=self.config.model_type.value,
                 inference_time_ms=inference_time,
-                device_used="cpu",
+                device_used=device,
                 signal=predicted_signal,
                 signal_probabilities=signal_probs,
                 confidence=float(confidence),
@@ -669,7 +707,7 @@ class CatBoostClassifier(SignalClassifier):
                 layer_name=self.layer_name,
                 model_used=self.config.model_type.value,
                 inference_time_ms=(time.time() - start_time) * 1000,
-                device_used="cpu",
+                device_used=self.config.device,
                 error=str(e)
             )
 
@@ -690,7 +728,7 @@ def create_classifier(
     config = ModelConfig(
         model_type=model_type,
         model_path=model_path,
-        device="cpu",  # Gradient boosting runs on CPU
+        device="auto",  # allow GPU if supported by backend libs
     )
     
     if model_type == ModelType.LIGHTGBM:

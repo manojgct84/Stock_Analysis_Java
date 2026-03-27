@@ -1227,7 +1227,8 @@ def main():
         build_database()
         return
     
-    response = input("Start download? [y/N]: ")
+    # response = input("Start download? [y/N]: ")
+    response = 'y'
     if response.lower() != 'y':
         print("Aborted.")
         return

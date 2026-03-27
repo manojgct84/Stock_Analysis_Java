@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 from src.ml_models.features import FeatureEngineer
 from src.data.macro import get_macro_provider
 from scripts.download_delisted_stocks import DelistedStockProvider
+from src.ml_models.base import ModelType
+from src.ml_models.classifier import create_classifier
 
 # Directories
 DATA_DIR = Path("data")
@@ -53,6 +55,18 @@ def get_classifier_type_from_config() -> str:
         except Exception as e:
             logger.warning(f"Could not read config, defaulting to lightgbm: {e}")
     return 'lightgbm'
+
+
+def get_device_from_config() -> str:
+    if CONFIG_PATH.exists():
+        try:
+            with open(CONFIG_PATH, 'r') as f:
+                settings = yaml.safe_load(f)
+            device = settings.get('ml_config', {}).get('device', 'auto')
+            return device or 'auto'
+        except Exception as e:
+            logger.warning(f"Could not read device from config, defaulting to auto: {e}")
+    return 'auto'
 
 
 def _find_delisted_price_files() -> Dict[str, Path]:
@@ -491,6 +505,8 @@ def main():
         try:
             from catboost import CatBoostClassifier
             print("   Using CatBoost...")
+            device_pref = get_device_from_config()
+            use_gpu = device_pref == "cuda"
             
             model = CatBoostClassifier(
                 iterations=200,
@@ -501,6 +517,7 @@ def main():
                 auto_class_weights='Balanced',
                 random_seed=42,
                 verbose=0,
+                task_type='GPU' if use_gpu else 'CPU',
             )
             model.fit(X_train, y_train, sample_weight=w_train)
             
@@ -517,6 +534,8 @@ def main():
             import lightgbm as lgb
             print("   Using LightGBM...")
             model_type = "lightgbm"
+            device_pref = get_device_from_config()
+            use_gpu = device_pref == "cuda"
             
             model = lgb.LGBMClassifier(
                 n_estimators=200,
@@ -527,6 +546,7 @@ def main():
                 class_weight='balanced',
                 random_state=42,
                 verbose=-1,
+                device_type='gpu' if use_gpu else 'cpu',
             )
             model.fit(X_train, y_train, sample_weight=w_train)
             

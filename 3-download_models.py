@@ -76,7 +76,9 @@ def get_user_choice():
     print("-" * 60)
     
     while True:
-        choice = input("\nEnter your choice [1-4, 0 to exit]: ").strip()
+        # choice = input("\nEnter your choice [1-4, 0 to exit]: ").strip()
+        print("Auto-selecting option 2 (STANDARD balanced setup)...")
+        choice = '2'
         if choice in ['0', '1', '2', '3', '4']:
             return choice
         print("Invalid choice. Please enter 1, 2, 3, 4, or 0.")
@@ -381,16 +383,16 @@ def print_summary(config):
     
     print("\n🚀 Next steps:")
     print("   1. docker-compose exec stocron-by-rtr python 4-train_classifier.py")
-    print("   2. Run the app: Open👉 http://localhost:8501")
-    print("   3. Enable ML from the app settings initialize models")
+    print("   2. Start backend, ML service, and frontend")
+    print("   3. Initialize models from AI Studio")
     print()
 
 
 def main():
     print_header()
     
-    # Check if running from correct directory
-    if not Path("app.py").exists():
+    # Check if running from project root
+    if not Path("config/settings.yaml").exists():
         print("\n❌ Error: Please run this script from the project root directory")
         print("   cd /path/to/stockIt_by_RTR && python download_models.py")
         sys.exit(1)
